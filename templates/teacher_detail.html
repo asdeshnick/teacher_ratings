@@ -7,7 +7,7 @@
     <div class="teacher-info">
         <h2>{{ teacher.name }}</h2>
         <p class="subject">{{ teacher.subject }}</p>
-        <div class="stars">
+        <div class="stars" style="font-size: 1.5rem;">
             {% set avg_rating = teacher.average_rating() %}
             {% for i in range(1, 6) %}
             {% if i <= avg_rating %} <i class="fas fa-star"></i>
@@ -15,7 +15,7 @@
                 <i class="far fa-star"></i>
                 {% endif %}
                 {% endfor %}
-                <span>Средняя оценка: {{ avg_rating }}/5</span>
+                <span style="font-size: 1.2rem; margin-left: 10px;">Средняя оценка: {{ avg_rating }}/5</span>
         </div>
     </div>
 </div>
@@ -28,7 +28,21 @@
 {% endif %}
 
 <h3>Оцените учителя</h3>
-<form method="post" class="rating-form">
+
+{% if not can_rate %}
+<div class="cooldown-warning">
+    <div class="warning-icon">
+        <i class="fas fa-clock"></i>
+    </div>
+    <div class="warning-content">
+        <h4>Оценка временно недоступна</h4>
+        <p>{{ cooldown_message }}</p>
+        <small>Это ограничение нужно для предотвращения накрутки оценок.</small>
+    </div>
+</div>
+{% endif %}
+
+<form method="post" class="rating-form" {% if not can_rate %}style="opacity: 0.6; pointer-events: none;" {% endif %}>
     <div class="rating-categories">
         <div class="rating-category">
             <label><strong>Знание предмета:</strong></label>
@@ -96,11 +110,24 @@
         <textarea name="comment" id="comment" rows="4"></textarea>
     </div>
 
-    <button type="submit" class="btn">Отправить оценку</button>
+    <button type="submit" class="btn" {% if not can_rate %}disabled{% endif %}>
+        {% if can_rate %}
+        Отправить оценку
+        {% else %}
+        Оценка временно недоступна
+        {% endif %}
+    </button>
 </form>
 
+<div class="rating-info">
+    <p><i class="fas fa-info-circle"></i> Вы можете оценивать каждого учителя не чаще чем раз в 8 часов.</p>
+    {% if not can_rate %}
+    <p><a href="{{ url_for('clear_ratings') }}" class="btn btn-small">Сбросить ограничения (для тестирования)</a></p>
+    {% endif %}
+</div>
+
 {% if ratings %}
-<h3>Последние оценки</h3>
+<h3 style="margin-top: 3rem;">Последние оценки</h3>
 <div class="ratings-list">
     {% for rating in ratings %}
     <div class="rating-item">

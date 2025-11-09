@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Админ-панель{% endblock %}
+
+{% block content %}
+<div class="admin-dashboard">
+    <h2>Админ-панель</h2>
+
+    <div class="admin-stats">
+        <div class="stat-card">
+            <h3>{{ total_teachers }}</h3>
+            <p>Всего учителей</p>
+        </div>
+        <div class="stat-card">
+            <h3>{{ total_ratings }}</h3>
+            <p>Всего оценок</p>
+        </div>
+    </div>
+
+    <div class="admin-sections">
+        <!-- Добавление нового учителя -->
+        <div class="admin-section">
+            <h3>Добавить нового учителя</h3>
+            <form method="post" action="{{ url_for('add_teacher') }}" enctype="multipart/form-data" class="admin-form">
+                <div class="form-group">
+                    <label>ФИО учителя:</label>
+                    <input type="text" name="name" required class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>Предмет:</label>
+                    <input type="text" name="subject" required class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>Описание:</label>
+                    <textarea name="description" class="form-input" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Фотография:</label>
+                    <input type="file" name="photo" accept="image/*" class="form-input">
+                    <small>Разрешены: JPG, PNG, GIF. Максимальный размер: 2MB</small>
+                </div>
+                <button type="submit" class="btn btn-primary">Добавить учителя</button>
+            </form>
+        </div>
+        <!-- Список учителей -->
+        <div class="admin-section">
+            <h3>Список учителей</h3>
+            {% if teachers %}
+            <div class="teachers-list">
+                {% for teacher in teachers %}
+                <div class="teacher-admin-card">
+                    <div class="teacher-info">
+                        <div class="teacher-photo-small">
+                            <img src="{{ url_for('static', filename='uploads/' + teacher.photo) }}"
+                                alt="{{ teacher.name }}">
+                        </div>
+                        <div class="teacher-details">
+                            <h4>{{ teacher.name }}</h4>
+                            <p><strong>Предмет:</strong> {{ teacher.subject }}</p>
+                            <p><strong>Средний рейтинг:</strong> {{ teacher.average_rating() }}/5</p>
+                            <p><strong>Количество оценок:</strong> {{ teacher.ratings|length }}</p>
+                            {% if teacher.description %}
+                            <p><strong>Описание:</strong> {{ teacher.description }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="teacher-actions">
+                        <a href="{{ url_for('teacher_detail', teacher_id=teacher.id) }}" class="btn btn-small">
+                            <i class="fas fa-eye"></i> Просмотр
+                        </a>
+                        <a href="{{ url_for('edit_teacher', teacher_id=teacher.id) }}" class="btn btn-small btn-info">
+                            <i class="fas fa-edit"></i> Редактировать
+                        </a>
+                        <a href="{{ url_for('delete_teacher', teacher_id=teacher.id) }}"
+                            class="btn btn-small btn-danger"
+                            onclick="return confirm('Вы уверены, что хотите удалить этого учителя и все его оценки?')">
+                            <i class="fas fa-trash"></i> Удалить
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p>Пока нет учителей.</p>
+            {% endif %}
+        </div>
+
+        <!-- Последние оценки -->
+        <div class="admin-section">
+            <h3>Последние оценки</h3>
+            {% if ratings %}
+            <div class="ratings-list">
+                {% for rating in ratings %}
+                <div class="rating-admin-card">
+                    <div class="rating-header">
+                        <strong>{{ rating.teacher.name }}</strong>
+                        <span class="rating-date">{{ rating.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                    </div>
+                    <div class="rating-details">
+                        <div class="rating-categories">
+                            <span>Знание: {{ rating.knowledge }}/5</span>
+                            <span>Коммуникация: {{ rating.communication }}/5</span>
+                            <span>Справедливость: {{ rating.fairness }}/5</span>
+                            <span>Подготовка: {{ rating.preparation }}/5</span>
+                            <span>Полезность: {{ rating.helpfulness }}/5</span>
+                        </div>
+                        <div class="rating-average">
+                            Средняя: {{ rating.average_rating() }}/5
+                        </div>
+                    </div>
+                    {% if rating.comment %}
+                    <div class="rating-comment">
+                        <strong>Комментарий:</strong> {{ rating.comment }}
+                    </div>
+                    {% endif %}
+                    <div class="rating-actions">
+                        <a href="{{ url_for('delete_rating', rating_id=rating.id) }}" class="btn btn-small btn-danger"
+                            onclick="return confirm('Вы уверены, что хотите удалить эту оценку?')">
+                            <i class="fas fa-trash"></i> Удалить оценку
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p>Пока нет оценок.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

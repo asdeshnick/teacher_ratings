@@ -7,7 +7,7 @@ class Teacher(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     subject = db.Column(db.String(100), nullable=False)
-    photo = db.Column(db.String(200), nullable=True)
+    photo = db.Column(db.String(200), default='default_teacher.png')
     description = db.Column(db.Text, nullable=True)
     
     def average_rating(self):
@@ -28,6 +28,8 @@ class Rating(db.Model):
     comment = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    teacher = db.relationship('Teacher', backref=db.backref('ratings', lazy=True))
+    
     def average_rating(self):
         ratings = [self.knowledge, self.communication, self.fairness, self.preparation, self.helpfulness]
-        return sum(ratings) / len(ratings)
+        return round(sum(ratings) / len(ratings), 1)

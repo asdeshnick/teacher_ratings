@@ -12,7 +12,26 @@
 <body>
     <header>
         <div class="container">
-            <h1>Система оценки учителей</h1>
+            <div class="header-content">
+                <h1><a href="{{ url_for('index') }}" class="header-logo">Система оценки учителей</a></h1>
+                <nav class="header-nav">
+                    <a href="{{ url_for('index') }}" class="nav-link">
+                        <i class="fas fa-home"></i> Список учителей
+                    </a>
+                    {% if session.get('admin_logged_in') %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                        <i class="fas fa-cog"></i> Админ-панель
+                    </a>
+                    <a href="{{ url_for('admin_logout') }}" class="nav-link">
+                        <i class="fas fa-sign-out-alt"></i> Выйти
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('admin_login') }}" class="nav-link">
+                        <i class="fas fa-user-shield"></i> Админ
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
         </div>
     </header>
 
