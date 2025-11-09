@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="teacher-header">
+    <img src="{{ url_for('static', filename='uploads/' + teacher.photo) if teacher.photo else url_for('static', filename='images/default_teacher.png') }}"
+        alt="{{ teacher.name }}" class="teacher-photo-large">
+    <div class="teacher-info">
+        <h2>{{ teacher.name }}</h2>
+        <p class="subject">{{ teacher.subject }}</p>
+        <div class="stars">
+            {% set avg_rating = teacher.average_rating() %}
+            {% for i in range(1, 6) %}
+            {% if i <= avg_rating %} <i class="fas fa-star"></i>
+                {% else %}
+                <i class="far fa-star"></i>
+                {% endif %}
+                {% endfor %}
+                <span>Средняя оценка: {{ avg_rating }}/5</span>
+        </div>
+    </div>
+</div>
+
+{% if teacher.description %}
+<div class="description">
+    <h3>Об учителе</h3>
+    <p>{{ teacher.description }}</p>
+</div>
+{% endif %}
+
+<h3>Оцените учителя</h3>
+<form method="post" class="rating-form">
+    <div class="rating-categories">
+        <div class="rating-category">
+            <label><strong>Знание предмета:</strong></label>
+            <div class="star-rating" data-category="knowledge">
+                {% for i in range(1, 6) %}
+                <span class="star" data-rating="{{ i }}">
+                    <i class="far fa-star"></i>
+                </span>
+                {% endfor %}
+            </div>
+            <input type="hidden" name="knowledge" id="knowledge-rating" value="0">
+        </div>
+
+        <div class="rating-category">
+            <label><strong>Коммуникация:</strong></label>
+            <div class="star-rating" data-category="communication">
+                {% for i in range(1, 6) %}
+                <span class="star" data-rating="{{ i }}">
+                    <i class="far fa-star"></i>
+                </span>
+                {% endfor %}
+            </div>
+            <input type="hidden" name="communication" id="communication-rating" value="0">
+        </div>
+
+        <div class="rating-category">
+            <label><strong>Справедливость:</strong></label>
+            <div class="star-rating" data-category="fairness">
+                {% for i in range(1, 6) %}
+                <span class="star" data-rating="{{ i }}">
+                    <i class="far fa-star"></i>
+                </span>
+                {% endfor %}
+            </div>
+            <input type="hidden" name="fairness" id="fairness-rating" value="0">
+        </div>
+
+        <div class="rating-category">
+            <label><strong>Подготовка к занятиям:</strong></label>
+            <div class="star-rating" data-category="preparation">
+                {% for i in range(1, 6) %}
+                <span class="star" data-rating="{{ i }}">
+                    <i class="far fa-star"></i>
+                </span>
+                {% endfor %}
+            </div>
+            <input type="hidden" name="preparation" id="preparation-rating" value="0">
+        </div>
+
+        <div class="rating-category">
+            <label><strong>Полезность:</strong></label>
+            <div class="star-rating" data-category="helpfulness">
+                {% for i in range(1, 6) %}
+                <span class="star" data-rating="{{ i }}">
+                    <i class="far fa-star"></i>
+                </span>
+                {% endfor %}
+            </div>
+            <input type="hidden" name="helpfulness" id="helpfulness-rating" value="0">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="comment"><strong>Комментарий (необязательно):</strong></label>
+        <textarea name="comment" id="comment" rows="4"></textarea>
+    </div>
+
+    <button type="submit" class="btn">Отправить оценку</button>
+</form>
+
+{% if ratings %}
+<h3>Последние оценки</h3>
+<div class="ratings-list">
+    {% for rating in ratings %}
+    <div class="rating-item">
+        <div class="rating-header">
+            <strong>Оценка от {{ rating.created_at.strftime('%d.%m.%Y %H:%M') }}</strong>
+            <span class="stars">
+                {% set avg = rating.average_rating() %}
+                {% for i in range(1, 6) %}
+                {% if i <= avg %} <i class="fas fa-star"></i>
+                    {% else %}
+                    <i class="far fa-star"></i>
+                    {% endif %}
+                    {% endfor %}
+                    <span>({{ "%.1f"|format(avg) }})</span>
+            </span>
+        </div>
+
+        <div class="rating-details">
+            <div>Знание: {{ rating.knowledge }}/5</div>
+            <div>Коммуникация: {{ rating.communication }}/5</div>
+            <div>Справедливость: {{ rating.fairness }}/5</div>
+            <div>Подготовка: {{ rating.preparation }}/5</div>
+            <div>Полезность: {{ rating.helpfulness }}/5</div>
+        </div>
+
+        {% if rating.comment %}
+        <div class="rating-comment">
+            <strong>Комментарий:</strong> {{ rating.comment }}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<a href="{{ url_for('index') }}" class="btn back-btn">← Назад к списку учителей</a>
+{% endblock %}

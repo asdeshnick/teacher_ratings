@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Список учителей</h2>
+
+<div class="teacher-grid">
+    {% for teacher in teachers %}
+    <div class="teacher-card">
+        <img src="{{ url_for('static', filename='uploads/' + teacher.photo) if teacher.photo else url_for('static', filename='images/default_teacher.png') }}"
+            alt="{{ teacher.name }}" class="teacher-photo">
+
+        <h3>{{ teacher.name }}</h3>
+        <p>{{ teacher.subject }}</p>
+
+        <div class="stars">
+            {% set avg_rating = teacher.average_rating() %}
+            {% for i in range(1, 6) %}
+            {% if i <= avg_rating %} <i class="fas fa-star"></i>
+                {% else %}
+                <i class="far fa-star"></i>
+                {% endif %}
+                {% endfor %}
+                <span>({{ avg_rating }})</span>
+        </div>
+
+        <a href="{{ url_for('teacher_detail', teacher_id=teacher.id) }}" class="btn">Оценить учителя</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
