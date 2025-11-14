@@ -279,7 +279,6 @@ header {
     margin-top: 2rem;
 }
 
-/* Стили для админ-панели */
 .admin-dashboard h2 {
     margin-bottom: 2rem;
     color: #333;
@@ -457,7 +456,6 @@ header {
 
 }
 
-/* Стили для загрузки фото */
 .teacher-photo-preview {
     width: 150px;
     height: 150px;
@@ -517,7 +515,6 @@ small {
     margin-top: 0.25rem;
 }
 
-/* Адаптивность для карточек учителей в админке */
 @media (max-width: 768px) {
     .teacher-admin-card .teacher-info {
         flex-direction: column;
@@ -530,7 +527,6 @@ small {
     }
 }
 
-/* Стили для сообщения о ограничении оценки */
 .cooldown-warning {
     background: #fff3cd;
     border: 1px solid #ffeaa7;
@@ -575,11 +571,10 @@ small {
     margin-right: 0.5rem;
 }
 
-/* Стили для заблокированной формы */
 .rating-form:disabled {
     opacity: 0.6;
     pointer-events: none;
-    
+
 }
 
 .btn:disabled {

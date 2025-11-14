@@ -1,12 +1,13 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session, make_response
-from models import db, Teacher, Rating
-import os
-from datetime import datetime, timedelta
-import secrets
 from werkzeug.utils import secure_filename
+from datetime import datetime, timedelta
+from models import db, Teacher, Rating
+from dotenv import load_dotenv
+from functools import wraps
+import secrets
 import json
 import os
-from dotenv import load_dotenv
+
 
 
 app = Flask(__name__)
@@ -16,20 +17,16 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024  # 2MB max file size
 
-load_dotenv()
 
-# Разрешенные расширения файлов
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 
-
-
-# Время ограничения между оценками (в часах)
 RATING_COOLDOWN_HOURS = 8
 
-# Создаем папку для загрузок если её нет
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 db.init_app(app)
+
+load_dotenv()
 
 def allowed_file(filename):
     return '.' in filename and \
@@ -38,7 +35,6 @@ def allowed_file(filename):
 def save_photo(file):
     if file and allowed_file(file.filename):
         filename = secure_filename(file.filename)
-        # Добавляем timestamp к имени файла чтобы избежать конфликтов
         name, ext = os.path.splitext(filename)
         filename = f"{name}_{datetime.now().strftime('%Y%m%d%H%M%S')}{ext}"
         file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
@@ -47,7 +43,6 @@ def save_photo(file):
     return None
 
 def can_rate_teacher(teacher_id, request):
-    """Проверяет, может ли пользователь оценить учителя"""
     last_rating_data = request.cookies.get('last_ratings')
     
     if not last_rating_data:
@@ -73,7 +68,7 @@ def can_rate_teacher(teacher_id, request):
     return True, None
 
 def update_rating_cookie(teacher_id, response):
-    """Обновляет cookie с временем последней оценки"""
+    #Обновление времени последней оценки
     last_rating_data = request.cookies.get('last_ratings', '{}')
     
     try:
@@ -81,23 +76,20 @@ def update_rating_cookie(teacher_id, response):
     except json.JSONDecodeError:
         ratings = {}
     
-    # Обновляем время для данного учителя
     ratings[str(teacher_id)] = datetime.now().isoformat()
     
-    # Устанавливаем cookie на 30 дней
     response.set_cookie(
         'last_ratings', 
         json.dumps(ratings),
-        max_age=30*24*3600,  # 30 дней
+        max_age=30*24*3600,  
         httponly=True,
-        secure=False  # True в production с HTTPS
+        secure=False  
     )
     
     return response
 
 with app.app_context():
     db.create_all()
-    # Добавляем тестовых учителей если база пустая
     if Teacher.query.count() == 0:
         teachers_data = [
             {'name': 'Иванова Мария Петровна', 'subject': 'Математика', 'photo': 'default_teacher.png', 'description': 'Опытный преподаватель математики с 15-летним стажем.'},
@@ -110,7 +102,6 @@ with app.app_context():
         db.session.commit()
 
 def login_required(f):
-    from functools import wraps
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get('admin_logged_in'):
@@ -127,7 +118,7 @@ def index():
 def teacher_detail(teacher_id):
     teacher = Teacher.query.get_or_404(teacher_id)
     
-    # Проверяем, может ли пользователь оценить этого учителя
+    # может ли пользователь оценить этого учителя
     can_rate, message = can_rate_teacher(teacher_id, request)
     
     if request.method == 'POST':
@@ -155,7 +146,6 @@ def teacher_detail(teacher_id):
             db.session.add(rating)
             db.session.commit()
             
-            # Создаем response и обновляем cookie
             response = redirect(url_for('teacher_detail', teacher_id=teacher.id))
             response = update_rating_cookie(teacher_id, response)
             
@@ -166,7 +156,6 @@ def teacher_detail(teacher_id):
     
     ratings = Rating.query.filter_by(teacher_id=teacher.id).order_by(Rating.created_at.desc()).all()
     
-    # Передаем информацию о возможности оценки в шаблон
     return render_template('teacher_detail.html', 
                          teacher=teacher, 
                          ratings=ratings,
@@ -175,7 +164,7 @@ def teacher_detail(teacher_id):
 
 @app.route('/clear_ratings')
 def clear_ratings():
-    """Очищает cookie с оценками (для тестирования)"""
+    #Очистка cookie с оценками 
     response = redirect(url_for('index'))
     response.set_cookie('last_ratings', '', expires=0)
     flash('Ограничения оценок сброшены', 'success')
@@ -223,7 +212,6 @@ def add_teacher():
     photo_file = request.files.get('photo')
     
     if name and subject:
-        # Обрабатываем загрузку фото
         photo_filename = 'default_teacher.png'  # фото по умолчанию
         if photo_file and photo_file.filename:
             saved_filename = save_photo(photo_file)
@@ -261,7 +249,6 @@ def edit_teacher(teacher_id):
         if photo_file and photo_file.filename:
             saved_filename = save_photo(photo_file)
             if saved_filename:
-                # Удаляем старое фото если оно не дефолтное
                 if teacher.photo and teacher.photo != 'default_teacher.png':
                     old_photo_path = os.path.join(app.config['UPLOAD_FOLDER'], teacher.photo)
                     if os.path.exists(old_photo_path):
@@ -282,13 +269,12 @@ def edit_teacher(teacher_id):
 def delete_teacher(teacher_id):
     teacher = Teacher.query.get_or_404(teacher_id)
     
-    # Удаляем фото если оно не дефолтное
     if teacher.photo and teacher.photo != 'default_teacher.png':
         photo_path = os.path.join(app.config['UPLOAD_FOLDER'], teacher.photo)
         if os.path.exists(photo_path):
             os.remove(photo_path)
     
-    # Удаляем все оценки этого учителя
+    # Удаление всех оценок этого учителя
     Rating.query.filter_by(teacher_id=teacher_id).delete()
     
     db.session.delete(teacher)
