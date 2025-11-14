@@ -5,6 +5,9 @@ from datetime import datetime, timedelta
 import secrets
 from werkzeug.utils import secure_filename
 import json
+import os
+from dotenv import load_dotenv
+
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = secrets.token_hex(16)
@@ -13,11 +16,12 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024  # 2MB max file size
 
+load_dotenv()
+
 # Разрешенные расширения файлов
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 
-# Простой пароль для админки
-ADMIN_PASSWORD = 'admin123'
+
 
 # Время ограничения между оценками (в часах)
 RATING_COOLDOWN_HOURS = 8
@@ -181,7 +185,7 @@ def clear_ratings():
 def admin_login():
     if request.method == 'POST':
         password = request.form.get('password')
-        if password == ADMIN_PASSWORD:
+        if password == os.getenv('password'):
             session['admin_logged_in'] = True
             flash('Вы успешно вошли в админ-панель', 'success')
             return redirect(url_for('admin_dashboard'))
